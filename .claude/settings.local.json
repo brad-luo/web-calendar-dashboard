@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3:*)",
+      "Bash(source:*)",
+      "Bash(pip install:*)",
+      "Bash(mkdir:*)",
+      "Bash(touch:*)",
+      "Bash(lsof:*)",
+      "Bash(python:*)",
+      "Bash(rm:*)",
+      "Bash(curl:*)",
+      "WebSearch"
+    ],
+    "deny": []
+  }
+}

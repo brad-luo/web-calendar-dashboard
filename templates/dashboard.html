@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendar Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f5f5f7;
+            color: #1d1d1f;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #86868b;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+        }
+
+        .calendar-sources {
+            display: flex;
+            gap: 15px;
+        }
+
+        .source-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: #f6f6f6;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .source-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .refresh-btn {
+            background: #007AFF;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .refresh-btn:hover {
+            background: #0056CC;
+            transform: translateY(-1px);
+        }
+
+        .events-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .event-card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+            border-left: 4px solid;
+            transition: all 0.2s ease;
+        }
+
+        .event-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .event-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .event-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .event-source {
+            font-size: 0.85rem;
+            color: #86868b;
+            background: #f6f6f6;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+
+        .event-time {
+            font-size: 1rem;
+            color: #666;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .event-description {
+            font-size: 0.95rem;
+            color: #666;
+            margin-bottom: 8px;
+            line-height: 1.5;
+        }
+
+        .event-location {
+            font-size: 0.9rem;
+            color: #86868b;
+            font-style: italic;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.1rem;
+            color: #86868b;
+        }
+
+        .error {
+            background: #FFE6E6;
+            color: #D70015;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid #D70015;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.07);
+        }
+
+        .empty-state h3 {
+            font-size: 1.5rem;
+            color: #86868b;
+            margin-bottom: 12px;
+        }
+
+        .empty-state p {
+            color: #86868b;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Calendar Dashboard</h1>
+            <p>Unified view of all your calendar events</p>
+        </div>
+
+        <div class="controls">
+            <div class="calendar-sources" id="calendar-sources">
+                <!-- Calendar sources will be populated here -->
+            </div>
+            <div>
+                <button id="auth-google-btn" class="refresh-btn" onclick="authenticateGoogle()" style="display: none; background: #FF6B35; margin-right: 10px;">
+                    Authenticate Google Calendar
+                </button>
+                <button id="auth-outlook-btn" class="refresh-btn" onclick="authenticateOutlook()" style="display: none; background: #0078D4; margin-right: 10px;">
+                    Sign in to Outlook
+                </button>
+                <button class="refresh-btn" onclick="loadEvents()">Refresh Events</button>
+            </div>
+        </div>
+
+        <div id="loading" class="loading" style="display: none;">
+            Loading events...
+        </div>
+
+        <div id="error" class="error" style="display: none;"></div>
+
+        <div id="events-container" class="events-grid">
+            <!-- Events will be populated here -->
+        </div>
+    </div>
+
+    <script>
+        function authenticateGoogle() {
+            window.location.href = '/auth/google';
+        }
+
+        function authenticateOutlook() {
+            window.location.href = '/auth/outlook';
+        }
+
+        async function loadCalendarSources() {
+            try {
+                const response = await fetch('/api/calendars');
+                const sources = await response.json();
+                
+                const container = document.getElementById('calendar-sources');
+                const googleAuthBtn = document.getElementById('auth-google-btn');
+                const outlookAuthBtn = document.getElementById('auth-outlook-btn');
+                container.innerHTML = '';
+                
+                let needsGoogleAuth = false;
+                let needsOutlookAuth = false;
+                
+                sources.forEach(source => {
+                    const badge = document.createElement('div');
+                    badge.className = 'source-badge';
+                    badge.innerHTML = `
+                        <div class="source-indicator" style="background-color: ${source.color}"></div>
+                        ${source.name} ${source.enabled ? '✓' : '(Setup Required)'}
+                    `;
+                    container.appendChild(badge);
+                    
+                    if (source.name.startsWith('Google Calendar') && !source.enabled) {
+                        needsGoogleAuth = true;
+                    }
+                    if (source.name.startsWith('Outlook Calendar') && source.name.includes('Sign-In Required')) {
+                        needsOutlookAuth = true;
+                    }
+                });
+                
+                // Show auth buttons as needed
+                googleAuthBtn.style.display = needsGoogleAuth ? 'inline-block' : 'none';
+                outlookAuthBtn.style.display = needsOutlookAuth ? 'inline-block' : 'none';
+            } catch (error) {
+                console.error('Error loading calendar sources:', error);
+            }
+        }
+
+        async function loadEvents() {
+            const loadingElement = document.getElementById('loading');
+            const errorElement = document.getElementById('error');
+            const container = document.getElementById('events-container');
+            
+            loadingElement.style.display = 'block';
+            errorElement.style.display = 'none';
+            container.innerHTML = '';
+            
+            try {
+                const response = await fetch('/api/events');
+                const events = await response.json();
+                
+                loadingElement.style.display = 'none';
+                
+                if (events.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <h3>No upcoming events</h3>
+                            <p>Set up your calendar integrations to see events here.</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                events.forEach(event => {
+                    const eventCard = document.createElement('div');
+                    eventCard.className = 'event-card';
+                    eventCard.style.borderLeftColor = event.color;
+                    
+                    const startDate = new Date(event.start);
+                    const endDate = new Date(event.end);
+                    const timeString = formatEventTime(startDate, endDate);
+                    
+                    eventCard.innerHTML = `
+                        <div class="event-header">
+                            <div>
+                                <div class="event-title">${escapeHtml(event.title)}</div>
+                                <div class="event-time">${timeString}</div>
+                            </div>
+                            <div class="event-source">${escapeHtml(event.source)}</div>
+                        </div>
+                        ${event.description ? `<div class="event-description">${escapeHtml(event.description)}</div>` : ''}
+                        ${event.location ? `<div class="event-location">📍 ${escapeHtml(event.location)}</div>` : ''}
+                    `;
+                    
+                    container.appendChild(eventCard);
+                });
+                
+            } catch (error) {
+                loadingElement.style.display = 'none';
+                errorElement.style.display = 'block';
+                errorElement.textContent = `Error loading events: ${error.message}`;
+            }
+        }
+
+        function formatEventTime(start, end) {
+            const options = { 
+                weekday: 'short', 
+                month: 'short', 
+                day: 'numeric',
+                hour: '2-digit', 
+                minute: '2-digit'
+            };
+            
+            const startStr = start.toLocaleDateString('en-US', options);
+            const endStr = end.toLocaleDateString('en-US', options);
+            
+            if (start.toDateString() === end.toDateString()) {
+                return `${startStr} - ${end.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`;
+            } else {
+                return `${startStr} - ${endStr}`;
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Load data when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadCalendarSources();
+            loadEvents();
+        });
+    </script>
+</body>
+</html>
